@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RS11V Evolution — Sparring Gloves</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --accent:#1E3FD8;        /* glove blue */
+  --accent2:#F07C2E;       /* rival orange */
+  --ink:#101216;
+  --paper:#F4F5F2;
+  --line:#D8DAD4;
+  --card:#15171B;
+  --card-text:#F0F1EC;
+  --radius:18px;
+  --display:'Anton', Impact, sans-serif;
+  --body:'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  --mono:'IBM Plex Mono', ui-monospace, monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--body);
+  background:var(--paper);
+  color:var(--ink);
+  line-height:1.55;
+  overflow-x:hidden;
+}
+::selection{background:var(--accent);color:#fff}
+button{font-family:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent2);outline-offset:3px;border-radius:4px}
+
+/* ---------- NAV ---------- */
+.nav{
+  position:fixed;inset:0 0 auto 0;z-index:50;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px clamp(18px,4vw,48px);
+  background:color-mix(in srgb, var(--paper) 82%, transparent);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);
+}
+.nav .logo{font-family:var(--display);font-size:20px;letter-spacing:.04em;text-decoration:none;color:var(--ink)}
+.nav .logo em{font-style:normal;color:var(--accent2)}
+.nav ul{display:flex;gap:26px;list-style:none}
+.nav ul a{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);text-decoration:none;opacity:.75;transition:opacity .2s}
+.nav ul a:hover{opacity:1}
+.nav .buy-mini{
+  background:var(--accent2);color:#fff;border:none;border-radius:100px;
+  padding:10px 22px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  transition:background .2s;
+}
+.nav .buy-mini:hover{background:var(--ink)}
+@media(max-width:760px){.nav ul{display:none}}
+
+/* ---------- STAGE (sticky glove) ---------- */
+.stage-wrap{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:0 clamp(20px,4vw,60px);
+  max-width:1280px;margin:0 auto;
+  padding:0 clamp(18px,4vw,48px);
+}
+.copy-col{grid-column:1;display:flex;flex-direction:column}
+.stage-col{grid-column:2;grid-row:1 / span 3;position:relative}
+.stage{
+  position:sticky;top:64px;
+  height:calc(100vh - 64px);min-height:540px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+}
+.stage-inner{position:relative;width:min(92%,500px);aspect-ratio:5/6}
+
+/* thumbnail gallery */
+.thumbs{display:flex;gap:12px;z-index:6}
+.thumb{
+  width:64px;height:64px;border-radius:14px;padding:6px;
+  background:#fff;border:1px solid var(--line);
+  transition:border-color .2s, transform .2s;
+}
+.thumb img{width:100%;height:100%;object-fit:contain;display:block}
+.thumb:hover{transform:translateY(-3px)}
+.thumb[aria-pressed="true"]{border:2px solid var(--accent)}
+.thumb .t-label{display:none}
+.glove-motion{
+  width:100%;height:100%;
+  transition:transform .6s cubic-bezier(.22,.9,.24,1);
+  will-change:transform;
+}
+.stage-inner:not(.zoomed) .glove-motion{animation:bob 6s ease-in-out infinite}
+@keyframes bob{0%,100%{translate:0 0}50%{translate:0 -14px}}
+.glove-art{
+  width:100%;height:100%;object-fit:contain;display:block;
+  transition:transform .7s cubic-bezier(.22,.9,.24,1), opacity .25s;
+  will-change:transform;
+  filter:drop-shadow(0 40px 60px rgba(16,18,22,.28));
+}
+.glove-art.fading{opacity:0}
+
+/* hotspot pins */
+.pin{
+  position:absolute;translate:-50% -50%;
+  width:40px;height:40px;border-radius:50%;
+  border:none;background:transparent;padding:0;
+  display:grid;place-items:center;
+  z-index:5;
+}
+.pin::before{
+  content:"";position:absolute;inset:0;border-radius:50%;
+  background:rgba(255,255,255,.94);
+  box-shadow:0 4px 14px rgba(16,18,22,.3), inset 0 0 0 2px var(--ink);
+  transition:transform .25s, background .25s;
+}
+.pin::after{
+  content:"+";position:relative;font-family:var(--mono);font-size:20px;font-weight:500;color:var(--ink);
+  transition:color .25s;
+}
+.pin:hover::before{transform:scale(1.15);background:var(--accent)}
+.pin:hover::after{color:#fff}
+.pin .tag{
+  position:absolute;left:50%;top:-34px;translate:-50%;
+  white-space:nowrap;font-family:var(--mono);font-size:11px;letter-spacing:.06em;
+  background:var(--ink);color:#fff;padding:5px 10px;border-radius:6px;
+  opacity:0;pointer-events:none;transition:opacity .2s, translate .2s;
+}
+.pin:hover .tag,.pin:focus-visible .tag{opacity:1;translate:-50% -4px}
+.stage-inner.zoomed .pin{opacity:0;pointer-events:none;transition:opacity .3s}
+
+/* feature card overlay */
+.feature-card{
+  position:absolute;left:50%;bottom:8px;translate:-50% 20px;
+  width:min(92%,420px);
+  background:var(--card);color:var(--card-text);
+  border-radius:var(--radius);padding:22px 24px 24px;
+  opacity:0;pointer-events:none;
+  transition:opacity .35s, translate .35s;
+  z-index:10;
+  box-shadow:0 24px 60px rgba(0,0,0,.35);
+}
+.feature-card.show{opacity:1;pointer-events:auto;translate:-50% 0}
+.feature-card .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent2);margin-bottom:6px}
+.feature-card h3{font-family:var(--display);font-size:24px;letter-spacing:.02em;line-height:1.1;margin-bottom:8px;font-weight:400}
+.feature-card p{font-size:14.5px;opacity:.85}
+.feature-card .close{
+  position:absolute;top:12px;right:12px;
+  width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.25);
+  background:transparent;color:#fff;font-size:16px;line-height:1;
+  transition:background .2s;
+}
+.feature-card .close:hover{background:var(--accent);border-color:var(--accent)}
+
+/* ---------- HERO ---------- */
+.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding-top:120px;padding-bottom:60px}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:10px;
+  font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--ink);opacity:.7;margin-bottom:22px;
+}
+.eyebrow::before{content:"";width:34px;height:2px;background:var(--accent2)}
+.hero h1{
+  font-family:var(--display);font-weight:400;
+  font-size:clamp(56px,8.5vw,120px);
+  line-height:.92;letter-spacing:.005em;
+  text-transform:uppercase;
+}
+.hero h1 .outline{
+  color:transparent;
+  -webkit-text-stroke:2px var(--ink);
+}
+.hero .sub{max-width:46ch;font-size:clamp(15px,1.3vw,18px);margin:26px 0 34px;opacity:.85}
+.hero .cta-row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.btn{
+  border:none;border-radius:100px;padding:16px 32px;
+  font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  transition:transform .15s, background .2s, color .2s;
+}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--ink)}
+.btn-orange{background:var(--accent2);color:#fff}
+.btn-orange:hover{background:var(--ink)}
+.btn-ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.btn-ghost:hover{background:var(--ink);color:#fff}
+.hero .hint{margin-top:38px;font-family:var(--mono);font-size:12px;letter-spacing:.08em;opacity:.55}
+.hero .hint b{color:var(--accent2);font-weight:500}
+
+/* ---------- FEATURE INDEX ---------- */
+.features{padding:40px 0 120px}
+.section-head{margin-bottom:36px}
+.section-head h2{font-family:var(--display);font-weight:400;font-size:clamp(34px,4vw,52px);text-transform:uppercase;line-height:1}
+.section-head p{margin-top:10px;max-width:44ch;opacity:.8;font-size:15.5px}
+.feature-list{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.feature-row{
+  display:grid;grid-template-columns:56px 1fr auto;align-items:center;gap:16px;
+  padding:20px 6px;border:none;border-bottom:1px solid var(--line);
+  background:transparent;text-align:left;
+  transition:background .2s;
+}
+.feature-row:hover{background:#fff}
+.feature-row .idx{font-family:var(--mono);font-size:12px;color:var(--accent2)}
+.feature-row .name{font-family:var(--display);font-weight:400;font-size:clamp(19px,2vw,25px);text-transform:uppercase;letter-spacing:.02em}
+.feature-row .go{
+  width:38px;height:38px;border-radius:50%;
+  display:grid;place-items:center;
+  box-shadow:inset 0 0 0 2px var(--ink);
+  font-size:17px;transition:background .2s,color .2s;
+}
+.feature-row:hover .go{background:var(--accent);color:#fff;box-shadow:inset 0 0 0 2px var(--accent)}
+.feature-row.active{background:#fff}
+.feature-row.active .name{color:var(--accent)}
+
+/* ---------- MATERIALS ---------- */
+.band{background:var(--ink);color:var(--card-text);padding:100px 0}
+.band .inner{max-width:1280px;margin:0 auto;padding:0 clamp(18px,4vw,48px)}
+.band .section-head h2{color:#fff}
+.band .section-head p{color:#fff;opacity:.7}
+.mat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:44px}
+.mat-card{
+  background:#1D2026;border-radius:var(--radius);padding:28px 26px 30px;
+  border:1px solid rgba(255,255,255,.08);
+  transition:transform .25s, border-color .25s;
+}
+.mat-card:hover{transform:translateY(-6px);border-color:var(--accent2)}
+.mat-card .swatch{height:130px;border-radius:12px;margin-bottom:22px;position:relative;overflow:hidden}
+.sw-micro{background:linear-gradient(135deg,#2447E8 0%,#14259C 100%)}
+.sw-micro::after{
+  content:"";position:absolute;inset:0;
+  background-image:radial-gradient(rgba(255,255,255,.16) 1px,transparent 1.4px);
+  background-size:7px 7px;
+}
+.sw-foam{background:repeating-linear-gradient(180deg,#E9E6DC 0 22px,#CFCABC 22px 26px,#B9B4A4 26px 44px,#8F8A7C 44px 48px)}
+.sw-mesh{background:#22262D}
+.sw-mesh::after{
+  content:"";position:absolute;inset:0;
+  background-image:radial-gradient(circle,#4A5160 2.2px,transparent 2.8px);
+  background-size:12px 12px;
+}
+.mat-card .m-k{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent2);margin-bottom:8px}
+.mat-card h3{font-family:var(--display);font-weight:400;font-size:22px;text-transform:uppercase;margin-bottom:8px}
+.mat-card p{font-size:14px;opacity:.75}
+@media(max-width:860px){.mat-grid{grid-template-columns:1fr}}
+
+/* ---------- COLORS ---------- */
+.colors{padding:110px 0}
+.colors .inner{max-width:1280px;margin:0 auto;padding:0 clamp(18px,4vw,48px);display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
+.color-glove{
+  width:min(100%,400px);margin:0 auto;display:block;
+  filter:drop-shadow(0 30px 44px rgba(16,18,22,.24));
+  transition:opacity .3s;
+}
+.color-glove.fading{opacity:0}
+.swatches{display:flex;gap:14px;margin-top:26px;flex-wrap:wrap}
+.swatch-btn{
+  width:52px;height:52px;border-radius:50%;border:none;position:relative;
+  box-shadow:inset 0 0 0 2px rgba(0,0,0,.12);
+  transition:transform .2s;
+}
+.swatch-btn:hover{transform:scale(1.1)}
+.swatch-btn[aria-pressed="true"]::after{
+  content:"";position:absolute;inset:-7px;border-radius:50%;
+  border:2px solid var(--ink);
+}
+.color-name{font-family:var(--mono);font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-top:18px;opacity:.7}
+@media(max-width:860px){.colors .inner{grid-template-columns:1fr}}
+
+/* ---------- SPECS + BUY ---------- */
+.buy{padding:0 0 130px}
+.buy .inner{max-width:1280px;margin:0 auto;padding:0 clamp(18px,4vw,48px);display:grid;grid-template-columns:1.1fr .9fr;gap:60px}
+.spec-table{border-top:1px solid var(--line)}
+.spec-table .row{display:grid;grid-template-columns:180px 1fr;gap:16px;padding:15px 4px;border-bottom:1px solid var(--line);font-size:14.5px}
+.spec-table .row dt{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.6;padding-top:2px}
+.buy-card{
+  background:#fff;border:1px solid var(--line);border-radius:var(--radius);
+  padding:34px 32px;position:sticky;top:96px;height:fit-content;
+  box-shadow:0 20px 50px rgba(16,18,22,.08);
+}
+.buy-card .p-name{font-family:var(--display);font-weight:400;font-size:28px;text-transform:uppercase;line-height:1.05}
+.buy-card .price{font-family:var(--mono);font-size:22px;margin:12px 0 24px}
+.buy-card .price s{opacity:.4;font-size:15px;margin-left:10px}
+.opt-label{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.6;margin-bottom:10px}
+.sizes{display:flex;gap:10px;margin-bottom:12px}
+.size-note{
+  font-size:13px;line-height:1.5;opacity:.75;margin-bottom:8px;min-height:40px;
+}
+.size-note b{color:var(--accent2)}
+.hand-note{
+  font-size:12.5px;line-height:1.5;background:#F6F2EA;border:1px solid #E8DFCB;
+  border-radius:10px;padding:10px 12px;margin-bottom:22px;
+}
+.size-btn{
+  flex:1;padding:13px 0;border-radius:12px;border:1px solid var(--line);background:transparent;
+  font-weight:700;font-size:14px;transition:all .2s;
+}
+.size-btn[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.size-btn:hover{border-color:var(--ink)}
+.buy-card .btn{width:100%}
+.buy-card .note{font-size:12.5px;opacity:.55;margin-top:14px;text-align:center}
+@media(max-width:900px){.buy .inner{grid-template-columns:1fr}}
+
+/* toast */
+.toast{
+  position:fixed;left:50%;bottom:28px;translate:-50% 80px;
+  background:var(--ink);color:#fff;padding:14px 24px;border-radius:100px;
+  font-size:14px;font-weight:600;z-index:80;opacity:0;
+  transition:translate .35s, opacity .35s;
+  box-shadow:0 16px 40px rgba(0,0,0,.3);
+}
+.toast.show{translate:-50% 0;opacity:1}
+
+/* footer */
+footer{border-top:1px solid var(--line);padding:34px clamp(18px,4vw,48px);display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;font-size:13px;opacity:.65}
+footer .f-logo{font-family:var(--display);font-size:16px}
+
+/* ---------- MOBILE LAYOUT ---------- */
+@media(max-width:860px){
+  .stage-wrap{grid-template-columns:1fr}
+  .stage-col{grid-column:1;grid-row:auto;order:-1}
+  .stage{position:relative;top:0;height:auto;min-height:0;padding-top:96px}
+  .stage-inner{width:min(88%,420px)}
+  .hero{min-height:0;padding-top:24px}
+  .copy-col{grid-column:1}
+}
+@media(prefers-reduced-motion:reduce){
+  .stage-inner:not(.zoomed) .glove-motion{animation:none}
+  html{scroll-behavior:auto}
+  *{transition-duration:.01ms !important}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= NAV ================= -->
+<header class="nav">
+  <a class="logo" href="#top">RS11V<em>/</em>EVOLUTION</a>
+  <ul>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#materials">Materials</a></li>
+    <li><a href="#colors">Colors</a></li>
+    <li><a href="#buy">Specs</a></li>
+  </ul>
+  <button class="buy-mini" onclick="document.getElementById('buy').scrollIntoView({behavior:'smooth'})">Buy — $199.95</button>
+</header>
+
+<main id="top">
+<div class="stage-wrap">
+
+  <!-- ============ STICKY GLOVE STAGE ============ -->
+  <div class="stage-col">
+    <div class="stage">
+      <div class="stage-inner" id="stageInner">
+        <div class="glove-motion" id="gloveMotion">
+          <img class="glove-art" id="gloveArt" src="images/glove-blue.png" alt="RS11V Evolution sparring glove, front view">
+        </div>
+
+        <!-- hotspot pins (positioned for the front view) -->
+        <button class="pin" data-feature="padding"   style="left:48%;top:12%"><span class="tag">2" layered foam</span></button>
+        <button class="pin" data-feature="shell"     style="left:64%;top:36%"><span class="tag">Microfibre PU shell</span></button>
+        <button class="pin" data-feature="airflow"   style="left:31%;top:50%"><span class="tag">AirFlow mesh palm</span></button>
+        <button class="pin" data-feature="wristlock" style="left:53%;top:68%"><span class="tag">Wrist Lock 2 V-Strap</span></button>
+        <button class="pin" data-feature="cuff"      style="left:57%;top:87%"><span class="tag">15° angle cuff</span></button>
+
+        <!-- feature info card -->
+        <aside class="feature-card" id="featureCard" aria-live="polite">
+          <button class="close" id="cardClose" aria-label="Close feature detail">✕</button>
+          <div class="kicker" id="cardKicker"></div>
+          <h3 id="cardTitle"></h3>
+          <p id="cardBody"></p>
+        </aside>
+      </div>
+
+      <!-- product gallery thumbnails -->
+      <div class="thumbs" id="thumbs" role="group" aria-label="Product views">
+        <button class="thumb" data-view="front"  aria-pressed="true"  aria-label="Front view"><img id="thumbFront" src="images/glove-blue.png" alt=""></button>
+        <button class="thumb" data-view="palm"   aria-pressed="false" aria-label="Palm view"><img src="images/glove-palm.png" alt=""></button>
+        <button class="thumb" data-view="detail" aria-pressed="false" aria-label="Side view"><img src="images/glove-detail.png" alt=""></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ HERO COPY ============ -->
+  <div class="copy-col">
+    <section class="hero">
+      <span class="eyebrow">Sparring · Hook &amp; loop · 12–16 oz</span>
+      <h1>Built to<br><span class="outline">Outlast</span><br>Every Round</h1>
+      <p class="sub">The RS11V Evolution changed how sparring gloves are made — near-indestructible microfibre PU, two full inches of layered foam, and a dual-angle V-Strap that locks in like a laced glove.</p>
+      <div class="cta-row">
+        <button class="btn btn-orange" onclick="document.getElementById('buy').scrollIntoView({behavior:'smooth'})">Buy now — $199.95</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('features').scrollIntoView({behavior:'smooth'})">Explore the glove</button>
+      </div>
+      <p class="hint">Tap the <b>+</b> markers on the glove — it zooms in and switches angle to show each feature.</p>
+    </section>
+
+    <!-- ============ FEATURE INDEX ============ -->
+    <section class="features" id="features">
+      <div class="section-head">
+        <h2>Anatomy of<br>the Evolution</h2>
+        <p>Five details that made this the best-selling sparring glove in Rival's history. Select one to zoom in.</p>
+      </div>
+      <div class="feature-list" id="featureList">
+        <button class="feature-row" data-feature="wristlock">
+          <span class="idx">F–01</span><span class="name">Wrist Lock 2 · V-Strap</span><span class="go">→</span>
+        </button>
+        <button class="feature-row" data-feature="padding">
+          <span class="idx">F–02</span><span class="name">2" Layered Foam</span><span class="go">→</span>
+        </button>
+        <button class="feature-row" data-feature="shell">
+          <span class="idx">F–03</span><span class="name">Microfibre PU Shell</span><span class="go">→</span>
+        </button>
+        <button class="feature-row" data-feature="airflow">
+          <span class="idx">F–04</span><span class="name">AirFlow Mesh Palm</span><span class="go">→</span>
+        </button>
+        <button class="feature-row" data-feature="cuff">
+          <span class="idx">F–05</span><span class="name">15° Angle Cuff</span><span class="go">→</span>
+        </button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- ================= MATERIALS ================= -->
+<section class="band" id="materials">
+  <div class="inner">
+    <div class="section-head">
+      <h2>Material Story</h2>
+      <p>Every panel earns its place. Here's what your hands are wrapped in.</p>
+    </div>
+    <div class="mat-grid">
+      <article class="mat-card">
+        <div class="swatch sw-micro"></div>
+        <div class="m-k">Outer shell</div>
+        <h3>Super-Rich Microfibre PU</h3>
+        <p>A sleek microfibre outer with a reputation for being nearly indestructible — it shrugs off years of daily sparring without cracking or peeling.</p>
+      </article>
+      <article class="mat-card">
+        <div class="swatch sw-foam"></div>
+        <div class="m-k">Core</div>
+        <h3>Layered Foam Stack</h3>
+        <p>2 inches (50 mm) of layered, high-density foam over the striking surface — built to protect your partner and transmit power cleanly.</p>
+      </article>
+      <article class="mat-card">
+        <div class="swatch sw-mesh"></div>
+        <div class="m-k">Inside</div>
+        <h3>3D Mesh + Cloth Lining</h3>
+        <p>A breathable 3D mesh palm with the AirFlow Control System, paired with a soft foamy cloth lining, keeps hands cool through long rounds.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= COLORS ================= -->
+<section class="colors" id="colors">
+  <div class="inner">
+    <div>
+      <div class="section-head">
+        <h2>Pick Your Corner</h2>
+        <p>Six official colorways, same construction. The glove updates live — here and up top.</p>
+      </div>
+      <div class="swatches" id="swatches">
+        <button class="swatch-btn" style="background:#1B1D21" data-color="black"  data-name="Black"  aria-pressed="false" aria-label="Black"></button>
+        <button class="swatch-btn" style="background:#1E3FD8" data-color="blue"   data-name="Blue"   aria-pressed="true"  aria-label="Blue"></button>
+        <button class="swatch-btn" style="background:linear-gradient(135deg,#E3C25E,#A87E22)" data-color="gold" data-name="Gold" aria-pressed="false" aria-label="Gold"></button>
+        <button class="swatch-btn" style="background:#E01A22" data-color="red"    data-name="Red"    aria-pressed="false" aria-label="Red"></button>
+        <button class="swatch-btn" style="background:linear-gradient(135deg,#D9DBDE,#9EA1A6)" data-color="silver" data-name="Silver" aria-pressed="false" aria-label="Silver"></button>
+        <button class="swatch-btn" style="background:#FFFFFF;box-shadow:inset 0 0 0 2px #C9CBC6" data-color="white" data-name="White" aria-pressed="false" aria-label="White"></button>
+      </div>
+      <p class="color-name">Color — <span id="colorName">Blue</span></p>
+    </div>
+    <img class="color-glove" id="colorGlove" src="images/glove-blue.png" alt="RS11V Evolution glove colorway preview">
+  </div>
+</section>
+
+<!-- ================= SPECS + BUY ================= -->
+<section class="buy" id="buy">
+  <div class="inner">
+    <div>
+      <div class="section-head">
+        <h2>Specs</h2>
+      </div>
+      <dl class="spec-table">
+        <div class="row"><dt>Use</dt><dd>Intense sparring, partner drills, technical rounds</dd></div>
+        <div class="row"><dt>Padding</dt><dd>2" (50 mm) layered high-density foam</dd></div>
+        <div class="row"><dt>Closure</dt><dd>Hook &amp; loop with dual-angle Wrist Lock 2 V-Strap</dd></div>
+        <div class="row"><dt>Cuff</dt><dd>Trademark 15° angle cuff for natural wrist alignment</dd></div>
+        <div class="row"><dt>Outer</dt><dd>Super-rich microfibre PU</dd></div>
+        <div class="row"><dt>Interior</dt><dd>Large hand compartment, foamy cloth lining, 3D mesh palm</dd></div>
+        <div class="row"><dt>Weights</dt><dd>12 oz · 14 oz · 16 oz · 18 oz (runs compact — many size up)</dd></div>
+        <div class="row"><dt>Care</dt><dd>Air dry away from sunlight; use glove dogs between sessions</dd></div>
+      </dl>
+    </div>
+    <aside class="buy-card">
+      <div class="p-name">RS11V Evolution<br>Sparring Gloves</div>
+      <div class="price">$199.95 <s>$219.95</s></div>
+      <div class="opt-label">Weight</div>
+      <div class="sizes" id="sizes">
+        <button class="size-btn" aria-pressed="false">12 oz</button>
+        <button class="size-btn" aria-pressed="false">14 oz</button>
+        <button class="size-btn" aria-pressed="true">16 oz</button>
+        <button class="size-btn" aria-pressed="false">18 oz</button>
+      </div>
+      <p class="size-note" id="sizeNote"></p>
+      <p class="hand-note"><b>Hand size comes first.</b> These weight ranges are only a starting point — if the hand compartment feels tight or your knuckles sit past the padding, size up regardless of your body weight.</p>
+      <div class="opt-label">Color — <span id="buyColor">Blue</span></div>
+      <br>
+      <button class="btn btn-primary" id="addCart">Add to cart</button>
+      <p class="note">Free shipping over $99 · 30-day returns</p>
+    </aside>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <span class="f-logo">RS11V / EVOLUTION</span>
+  <span>Concept product page — built for portfolio demonstration. Photos by me.</span>
+</footer>
+
+<script>
+/* ============ COLORWAYS ============ */
+const COLORS = {
+  black:'images/glove-black.png',
+  blue:'images/glove-blue.png',
+  gold:'images/glove-gold.png',
+  red:'images/glove-red.png',
+  silver:'images/glove-silver.png',
+  white:'images/glove-white.png'
+};
+const PALM = 'images/glove-palm.png';
+const DETAIL = 'images/glove-detail.png';   /* <- replace this file with your own close-up shot */
+let currentColor = 'blue';
+let currentView  = 'front';                 /* front | palm | detail */
+
+/* ============ FEATURE DATA ============ */
+/* view:'front' zooms the current colorway photo; view:'palm' swaps to the palm shot. */
+const FEATURES = {
+  wristlock:{
+    kicker:"F–01 · Closure system",
+    title:"Wrist Lock 2 · V-Strap",
+    body:"A dual-angle V-Strap pulls the cuff from two directions at once, cinching around the wrist joint. It's the closest a hook-and-loop glove gets to the locked-in stability of a fully laced glove — on and off in seconds.",
+    view:'palm', origin:"48% 60%", scale:1.9
+  },
+  padding:{
+    kicker:"F–02 · Protection",
+    title:'2" Layered Foam',
+    body:"A full 2 inches (50 mm) of layered, high-density foam over the knuckles. Designed specifically for hard sparring: it absorbs impact for your partner while transmitting feedback cleanly to you.",
+    view:'front', origin:"48% 14%", scale:1.9
+  },
+  shell:{
+    kicker:"F–03 · Outer shell",
+    title:"Super-Rich Microfibre PU",
+    body:"Rival's signature microfibre PU — sleek to the touch and famously hard to kill. It resists cracking, peeling, and abrasion through years of daily rounds, and wipes clean after every session.",
+    view:'front', origin:"60% 36%", scale:1.9
+  },
+  airflow:{
+    kicker:"F–04 · Ventilation",
+    title:"AirFlow Mesh Palm",
+    body:"A 3D breathable mesh panel across the palm works with the AirFlow Control System to pull heat and moisture out of the glove, keeping hands cooler and drier deep into a session.",
+    view:'palm', origin:"52% 26%", scale:1.9
+  },
+  cuff:{
+    kicker:"F–05 · Fit",
+    title:"15° Angle Cuff",
+    body:"Rival's trademark cuff sits at a 15-degree angle, following the natural line of your wrist when your hand is in a fist. The result: better alignment on impact and less strain round after round.",
+    view:'front', origin:"56% 86%", scale:1.9
+  }
+};
+
+const stageInner  = document.getElementById('stageInner');
+const gloveMotion = document.getElementById('gloveMotion');
+const gloveArt    = document.getElementById('gloveArt');
+const card        = document.getElementById('featureCard');
+const cardKicker  = document.getElementById('cardKicker');
+const cardTitle   = document.getElementById('cardTitle');
+const cardBody    = document.getElementById('cardBody');
+let activeFeature = null;
+
+// preload all colorways + views so swaps are instant
+[...Object.values(COLORS), PALM, DETAIL].forEach(src=>{ const i=new Image(); i.src=src; });
+
+const MODEL = COLORS.blue;   /* the hero glove always shows the blue model */
+const featureSrc = f => f.view === 'palm' ? PALM : MODEL;
+const viewSrc = () => currentView === 'palm' ? PALM : currentView === 'detail' ? DETAIL : MODEL;
+
+function setImage(src, then){
+  if(gloveArt.getAttribute('src') === src){ then(); return; }
+  gloveArt.classList.add('fading');
+  setTimeout(()=>{
+    gloveArt.src = src;
+    gloveArt.onload = ()=>{ gloveArt.classList.remove('fading'); then(); };
+  }, 220);
+}
+
+function openFeature(key){
+  const f = FEATURES[key];
+  if(!f) return;
+  activeFeature = key;
+  currentView = f.view;
+  syncThumbs();
+  stageInner.classList.add('zoomed');
+  setImage(featureSrc(f), ()=>{
+    gloveArt.style.transformOrigin = f.origin;
+    gloveArt.style.transform = `scale(${f.scale})`;
+  });
+  cardKicker.textContent = f.kicker;
+  cardTitle.textContent  = f.title;
+  cardBody.textContent   = f.body;
+  card.classList.add('show');
+  document.querySelectorAll('.feature-row').forEach(r=>{
+    r.classList.toggle('active', r.dataset.feature === key);
+  });
+  stageInner.scrollIntoView({behavior:'smooth', block:'center'});
+}
+
+function closeFeature(){
+  activeFeature = null;
+  stageInner.classList.remove('zoomed');
+  gloveArt.style.transform = '';
+  setImage(viewSrc(), ()=>{});
+  card.classList.remove('show');
+  document.querySelectorAll('.feature-row.active').forEach(r=>r.classList.remove('active'));
+}
+
+document.querySelectorAll('.pin').forEach(p=>{
+  p.addEventListener('click', ()=> openFeature(p.dataset.feature));
+});
+document.querySelectorAll('.feature-row').forEach(r=>{
+  r.addEventListener('click', ()=>{
+    (activeFeature === r.dataset.feature) ? closeFeature() : openFeature(r.dataset.feature);
+  });
+});
+document.getElementById('cardClose').addEventListener('click', closeFeature);
+document.addEventListener('keydown', e=>{ if(e.key === 'Escape') closeFeature(); });
+
+/* clicking the glove: only closes an open zoom — views change via the thumbnails */
+gloveArt.addEventListener('click', ()=>{
+  if(activeFeature) closeFeature();
+});
+
+/* ============ GALLERY THUMBNAILS ============ */
+const thumbs = document.querySelectorAll('.thumb');
+function syncThumbs(){
+  thumbs.forEach(t=>t.setAttribute('aria-pressed', String(t.dataset.view === currentView)));
+}
+thumbs.forEach(t=>{
+  t.addEventListener('click', ()=>{
+    if(activeFeature){ activeFeature = null; stageInner.classList.remove('zoomed'); gloveArt.style.transform=''; card.classList.remove('show');
+      document.querySelectorAll('.feature-row.active').forEach(r=>r.classList.remove('active')); }
+    currentView = t.dataset.view;
+    syncThumbs();
+    setImage(viewSrc(), ()=>{});
+  });
+});
+
+/* ============ SCROLL MOTION ============ */
+let scrollRot = -5, scrollDrift = 0;
+
+function render(){
+  if(activeFeature){ gloveMotion.style.transform = ''; return; }
+  gloveMotion.style.transform = `rotate(${scrollRot}deg) translateX(${scrollDrift}px)`;
+}
+
+/* ============ SCROLL MOTION (on the wrapper, so it never fights the zoom) ============ */
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let ticking = false;
+
+function onScroll(){
+  if(reduceMotion) return;
+  if(!ticking){
+    requestAnimationFrame(()=>{
+      if(activeFeature){ ticking = false; return; }
+      const max = document.documentElement.scrollHeight - innerHeight;
+      const p = max > 0 ? (scrollY / max) : 0;
+      scrollRot   = -5 + p * 22;                  // -5° → 17°
+      scrollDrift = Math.sin(p * Math.PI) * 20;   // gentle arc
+      render();
+      ticking = false;
+    });
+    ticking = true;
+  }
+}
+addEventListener('scroll', onScroll, {passive:true});
+onScroll();
+
+/* ============ COLOR SWATCHES (swap real product photos) ============ */
+const swatches   = document.querySelectorAll('.swatch-btn');
+const colorName  = document.getElementById('colorName');
+const buyColor   = document.getElementById('buyColor');
+const colorGlove = document.getElementById('colorGlove');
+
+swatches.forEach(s=>{
+  s.addEventListener('click', ()=>{
+    swatches.forEach(x=>x.setAttribute('aria-pressed','false'));
+    s.setAttribute('aria-pressed','true');
+    currentColor = s.dataset.color;
+    colorName.textContent = s.dataset.name;
+    buyColor.textContent  = s.dataset.name;
+
+    // crossfade the colors-section preview (hero model stays blue)
+    colorGlove.classList.add('fading');
+    setTimeout(()=>{
+      colorGlove.src = COLORS[currentColor];
+      colorGlove.onload = ()=> colorGlove.classList.remove('fading');
+    }, 200);
+  });
+});
+
+/* ============ SIZES + CHECKOUT ============ */
+const SIZE_NOTES = {
+  '12 oz':'Recommended for lighter athletes, roughly <b>under 60 kg (132 lbs)</b> — also a good pick for pad and bag work.',
+  '14 oz':'Recommended for roughly <b>60–70 kg (132–155 lbs)</b> — light technical sparring and all-round training.',
+  '16 oz':'Recommended for roughly <b>70–85 kg (155–187 lbs)</b> — the standard sparring weight required in most gyms.',
+  '18 oz':'Recommended for <b>85 kg+ (187 lbs+)</b> — heavy hitters and hard sparring, maximum protection for your partner.'
+};
+const sizeNote = document.getElementById('sizeNote');
+function updateSizeNote(){
+  const size = document.querySelector('.size-btn[aria-pressed="true"]').textContent;
+  sizeNote.innerHTML = SIZE_NOTES[size];
+}
+document.querySelectorAll('.size-btn').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('.size-btn').forEach(x=>x.setAttribute('aria-pressed','false'));
+    b.setAttribute('aria-pressed','true');
+    updateSizeNote();
+  });
+});
+updateSizeNote();
+
+/* Add to cart -> mock checkout page (no real purchase) */
+document.getElementById('addCart').addEventListener('click', ()=>{
+  const size  = document.querySelector('.size-btn[aria-pressed="true"]').textContent;
+  window.location.href = `checkout.html?color=${encodeURIComponent(currentColor)}&size=${encodeURIComponent(size)}`;
+});
+</script>
+</body>
+</html>
