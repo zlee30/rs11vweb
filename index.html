@@ -90,6 +90,7 @@ body.travel .traveler{
   transform-origin:50% 50%;
   will-change:transform;
 }
+body.travel.on-page .traveler{position:absolute}
 body.travel .traveler.away .pin{opacity:0;pointer-events:none}
 .stage-inner{position:relative;width:100%;height:100%;animation:intro 1.1s cubic-bezier(.22,.9,.24,1) both}
 @keyframes intro{from{opacity:0;scale:.82;translate:0 40px}to{opacity:1;scale:1;translate:0 0}}
@@ -763,9 +764,18 @@ function arrival(el){
   return clamp((vh*1.15 - c) / (vh*0.65));
 }
 
+/* Desktop: glove is pinned to the screen (fixed) because the hero column is sticky.
+   Phones: glove is placed on the page itself (absolute), so the phone's own
+   scrolling carries it, and the code only nudges it between sections. */
+const wide = matchMedia('(min-width: 861px)');
+let onPage = false;
 function setupTravel(){
   travelOn = !reduceMotion.matches;
+  onPage = travelOn && !wide.matches;
   document.body.classList.toggle('travel', travelOn);
+  document.body.classList.toggle('on-page', onPage);
+  if(onPage && traveler.parentElement !== document.body) document.body.appendChild(traveler);
+  if(!onPage && traveler.parentElement !== slotHero) slotHero.appendChild(traveler);
   if(travelOn){
     baseW = slotHero.offsetWidth;
     baseH = slotHero.offsetHeight;
@@ -819,6 +829,7 @@ function frame(){
   rot = lerp(from[1], to[1], t) + flight * 28;
   y  -= flight * 40;
 
+  if(onPage){ x += scrollX; y += scrollY; }   // page coordinates on phones
   target = {x, y, s: w / baseW, rot};
   if(!cur) cur = {...target};
   glide();
@@ -844,6 +855,7 @@ function glide(){
   if(gliding) return;
   gliding = true;
   requestAnimationFrame(function step(){
+    if(!cur || !target){ gliding = false; return; }   // reset mid-glide: stop cleanly, next frame restarts
     let moving = false;
     for(const k of ['x','y','s','rot']){
       const d = target[k] - cur[k];
@@ -875,8 +887,28 @@ addEventListener('load', ()=>{ setupTravel(); });
 /* phones fire resize when the address bar hides/shows; wait until it settles */
 let resizeTimer;
 addEventListener('resize', ()=>{ clearTimeout(resizeTimer); resizeTimer = setTimeout(setupTravel, 150); });
-reduceMotion.addEventListener('change', setupTravel);
+if(reduceMotion.addEventListener){ reduceMotion.addEventListener('change', setupTravel); wide.addEventListener('change', setupTravel); }
+else { reduceMotion.addListener(setupTravel); wide.addListener(setupTravel); }
 setupTravel();
+
+/* ============ DEBUG READOUT (add ?debug to the URL) ============ */
+if(location.search.includes('debug')){
+  const box = document.createElement('pre');
+  box.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:999;background:#000;color:#0f0;font:11px/1.4 monospace;padding:8px;border-radius:8px;white-space:pre-wrap;pointer-events:none';
+  document.body.appendChild(box);
+  const errs = [];
+  addEventListener('error', e=> errs.push(e.message));
+  let scrolls = 0; addEventListener('scroll', ()=> scrolls++, {passive:true});
+  setInterval(()=>{
+    const r = traveler.getBoundingClientRect();
+    box.textContent = JSON.stringify({
+      travelOn, onPage, zone, baseW, baseH, scrollY: Math.round(scrollY), scrolls,
+      pos: getComputedStyle(traveler).position, glove: [Math.round(r.top), Math.round(r.width)],
+      cur: cur && Object.fromEntries(Object.entries(cur).map(([k,v])=>[k, +v.toFixed(2)])),
+      ua: navigator.userAgent.slice(0,90), errs
+    }, null, 1);
+  }, 400);
+}
 
 /* ============ SCROLL REVEAL ============ */
 const io = new IntersectionObserver(entries=>{
