@@ -359,7 +359,7 @@ body.travel .color-glove{visibility:hidden}
 footer{border-top:1px solid var(--line);padding:34px clamp(18px,4vw,48px);display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;font-size:13px;opacity:.65}
 footer .f-logo{font-family:var(--display);font-size:16px}
 
-/* ---------- MOBILE LAYOUT (glove stays in place, no travel) ---------- */
+/* ---------- MOBILE LAYOUT ---------- */
 @media(max-width:860px){
   .stage-wrap{grid-template-columns:1fr}
   .stage-col{grid-column:1;grid-row:auto;order:-1}
@@ -681,8 +681,9 @@ function openFeature(key){
   document.querySelectorAll('.feature-row').forEach(r=>{
     r.classList.toggle('active', r.dataset.feature === key);
   });
-  /* on mobile the glove sits above the text, so bring it into view */
-  if(!travelOn) stageInner.scrollIntoView({behavior:'smooth', block:'center'});
+  /* on phones the glove sits above the text, so bring it into view */
+  const r = slotHero.getBoundingClientRect();
+  if(r.top < 0 || r.bottom > innerHeight) slotHero.scrollIntoView({behavior:'smooth', block:'center'});
   requestFrame();
 }
 
@@ -731,7 +732,6 @@ thumbs.forEach(t=>{
    ScrollTrigger "flip" product animations, done in plain JS.
    ===================================================================== */
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const desktop      = matchMedia('(min-width: 861px)');
 let travelOn = false;
 let baseW = 0, baseH = 0;
 
@@ -750,7 +750,7 @@ function arrival(el){
 }
 
 function setupTravel(){
-  travelOn = desktop.matches && !reduceMotion.matches;
+  travelOn = !reduceMotion.matches;
   document.body.classList.toggle('travel', travelOn);
   if(travelOn){
     baseW = slotHero.offsetWidth;
@@ -824,7 +824,6 @@ function requestFrame(){
 }
 addEventListener('scroll', requestFrame, {passive:true});
 addEventListener('resize', setupTravel);
-desktop.addEventListener('change', setupTravel);
 reduceMotion.addEventListener('change', setupTravel);
 setupTravel();
 
