@@ -29,6 +29,7 @@ body{
   color:var(--ink);
   line-height:1.55;
   overflow-x:hidden;
+  overflow-x:clip;
 }
 ::selection{background:var(--accent);color:#fff}
 button{font-family:inherit;cursor:pointer}
@@ -791,6 +792,9 @@ function frame(){
   if(band.bottom > 0 && band.top < vh) matWord.style.transform = `translate3d(${(0.5 - bp) * 260}px,0,0)`;
 
   if(!travelOn) return;
+  if(!baseW){ baseW = slotHero.offsetWidth; baseH = slotHero.offsetHeight;
+    if(!baseW) return;
+    traveler.style.width = baseW + 'px'; traveler.style.height = baseH + 'px'; }
 
   const H = center(slotHero), M = center(slotMat), C = center(slotColor);
   const tM = ease(arrival(slotMat));
@@ -846,8 +850,9 @@ function glide(){
       if(Math.abs(d) > (k === 's' ? 0.0005 : 0.15)){ cur[k] += d * SMOOTH; moving = true; }
       else cur[k] = target[k];
     }
-    traveler.style.transform =
-      `translate3d(${cur.x - baseW/2}px, ${cur.y - baseH/2}px, 0) scale(${cur.s}) rotate(${cur.rot}deg)`;
+    if(isFinite(cur.s) && cur.s > 0)
+      traveler.style.transform =
+        `translate3d(${cur.x - baseW/2}px, ${cur.y - baseH/2}px, 0) scale(${cur.s}) rotate(${cur.rot}deg)`;
     if(moving) requestAnimationFrame(step); else gliding = false;
   });
 }
@@ -857,6 +862,16 @@ function requestFrame(){
   if(!ticking){ ticking = true; requestAnimationFrame(frame); }
 }
 addEventListener('scroll', requestFrame, {passive:true});
+document.addEventListener('scroll', requestFrame, {passive:true, capture:true});
+/* Safari on iPhone doesn't always report scrolling (momentum flicks, the
+   collapsing address bar), so also watch where the page actually is each frame */
+let lastTop = null;
+(function watch(){
+  const top = slotHero.getBoundingClientRect().top + slotColor.getBoundingClientRect().top;
+  if(top !== lastTop){ lastTop = top; requestFrame(); }
+  requestAnimationFrame(watch);
+})();
+addEventListener('load', ()=>{ setupTravel(); });
 /* phones fire resize when the address bar hides/shows; wait until it settles */
 let resizeTimer;
 addEventListener('resize', ()=>{ clearTimeout(resizeTimer); resizeTimer = setTimeout(setupTravel, 150); });
