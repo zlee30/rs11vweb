@@ -34,6 +34,12 @@ body{
 button{font-family:inherit;cursor:pointer}
 :focus-visible{outline:3px solid var(--accent2);outline-offset:3px;border-radius:4px}
 
+/* ---------- SCROLL PROGRESS ---------- */
+.progress{
+  position:fixed;top:0;left:0;right:0;height:3px;z-index:60;
+  background:var(--accent2);transform-origin:0 50%;transform:scaleX(0);
+}
+
 /* ---------- NAV ---------- */
 .nav{
   position:fixed;inset:0 0 auto 0;z-index:50;
@@ -56,7 +62,7 @@ button{font-family:inherit;cursor:pointer}
 .nav .buy-mini:hover{background:var(--ink)}
 @media(max-width:760px){.nav ul{display:none}}
 
-/* ---------- STAGE (sticky glove) ---------- */
+/* ---------- STAGE (sticky glove slot) ---------- */
 .stage-wrap{
   display:grid;
   grid-template-columns:minmax(0,1fr) minmax(0,1fr);
@@ -64,17 +70,32 @@ button{font-family:inherit;cursor:pointer}
   max-width:1280px;margin:0 auto;
   padding:0 clamp(18px,4vw,48px);
 }
-.copy-col{grid-column:1;display:flex;flex-direction:column}
+.copy-col{grid-column:1;display:flex;flex-direction:column;position:relative;z-index:41}
 .stage-col{grid-column:2;grid-row:1 / span 3;position:relative}
 .stage{
   position:sticky;top:64px;
   height:calc(100vh - 64px);min-height:540px;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
 }
-.stage-inner{position:relative;width:min(92%,500px);aspect-ratio:5/6}
+
+/* A "slot" is an empty box in the page that marks where the glove should sit.
+   One glove (the traveler) flies between the slots as you scroll. */
+.slot{position:relative;aspect-ratio:5/6}
+.hero-slot{width:min(92%,500px)}
+
+/* the one glove that travels */
+.traveler{position:relative;width:100%;height:100%;z-index:40}
+body.travel .traveler{
+  position:fixed;left:0;top:0;
+  transform-origin:50% 50%;
+  will-change:transform;
+}
+body.travel .traveler.away .pin{opacity:0;pointer-events:none}
+.stage-inner{position:relative;width:100%;height:100%;animation:intro 1.1s cubic-bezier(.22,.9,.24,1) both}
+@keyframes intro{from{opacity:0;scale:.82;translate:0 40px}to{opacity:1;scale:1;translate:0 0}}
 
 /* thumbnail gallery */
-.thumbs{display:flex;gap:12px;z-index:6}
+.thumbs{display:flex;gap:12px;z-index:6;transition:opacity .3s}
 .thumb{
   width:64px;height:64px;border-radius:14px;padding:6px;
   background:#fff;border:1px solid var(--line);
@@ -83,20 +104,19 @@ button{font-family:inherit;cursor:pointer}
 .thumb img{width:100%;height:100%;object-fit:contain;display:block}
 .thumb:hover{transform:translateY(-3px)}
 .thumb[aria-pressed="true"]{border:2px solid var(--accent)}
-.thumb .t-label{display:none}
 .glove-motion{
   width:100%;height:100%;
-  transition:transform .6s cubic-bezier(.22,.9,.24,1);
   will-change:transform;
 }
 .stage-inner:not(.zoomed) .glove-motion{animation:bob 6s ease-in-out infinite}
 @keyframes bob{0%,100%{translate:0 0}50%{translate:0 -14px}}
 .glove-art{
   width:100%;height:100%;object-fit:contain;display:block;
-  transition:transform .7s cubic-bezier(.22,.9,.24,1), opacity .25s;
+  transition:transform .7s cubic-bezier(.22,.9,.24,1), opacity .25s, filter .4s;
   will-change:transform;
   filter:drop-shadow(0 40px 60px rgba(16,18,22,.28));
 }
+.traveler.on-dark .glove-art{filter:drop-shadow(0 40px 70px rgba(0,0,0,.55)) drop-shadow(0 0 60px rgba(30,63,216,.35))}
 .glove-art.fading{opacity:0}
 
 /* hotspot pins */
@@ -105,7 +125,7 @@ button{font-family:inherit;cursor:pointer}
   width:40px;height:40px;border-radius:50%;
   border:none;background:transparent;padding:0;
   display:grid;place-items:center;
-  z-index:5;
+  z-index:5;transition:opacity .3s;
 }
 .pin::before{
   content:"";position:absolute;inset:0;border-radius:50%;
@@ -126,7 +146,7 @@ button{font-family:inherit;cursor:pointer}
   opacity:0;pointer-events:none;transition:opacity .2s, translate .2s;
 }
 .pin:hover .tag,.pin:focus-visible .tag{opacity:1;translate:-50% -4px}
-.stage-inner.zoomed .pin{opacity:0;pointer-events:none;transition:opacity .3s}
+.stage-inner.zoomed .pin{opacity:0;pointer-events:none}
 
 /* feature card overlay */
 .feature-card{
@@ -165,6 +185,11 @@ button{font-family:inherit;cursor:pointer}
   line-height:.92;letter-spacing:.005em;
   text-transform:uppercase;
 }
+.hero h1 .ln{display:block;overflow:hidden}
+.hero h1 .ln > span{display:block;animation:rise .9s cubic-bezier(.22,.9,.24,1) both}
+.hero h1 .ln:nth-child(2) > span{animation-delay:.08s}
+.hero h1 .ln:nth-child(3) > span{animation-delay:.16s}
+@keyframes rise{from{transform:translateY(105%)}to{transform:none}}
 .hero h1 .outline{
   color:transparent;
   -webkit-text-stroke:2px var(--ink);
@@ -183,8 +208,6 @@ button{font-family:inherit;cursor:pointer}
 .btn-orange:hover{background:var(--ink)}
 .btn-ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
 .btn-ghost:hover{background:var(--ink);color:#fff}
-.hero .hint{margin-top:38px;font-family:var(--mono);font-size:12px;letter-spacing:.08em;opacity:.55}
-.hero .hint b{color:var(--accent2);font-weight:500}
 
 /* ---------- FEATURE INDEX ---------- */
 .features{padding:40px 0 120px}
@@ -193,30 +216,45 @@ button{font-family:inherit;cursor:pointer}
 .section-head p{margin-top:10px;max-width:44ch;opacity:.8;font-size:15.5px}
 .feature-list{display:flex;flex-direction:column;border-top:1px solid var(--line)}
 .feature-row{
-  display:grid;grid-template-columns:56px 1fr auto;align-items:center;gap:16px;
+  display:grid;grid-template-columns:1fr auto;align-items:center;gap:16px;
   padding:20px 6px;border:none;border-bottom:1px solid var(--line);
   background:transparent;text-align:left;
-  transition:background .2s;
+  transition:background .2s, padding .25s;
 }
-.feature-row:hover{background:#fff}
+.feature-row:hover{background:#fff;padding-left:14px}
 .feature-row .idx{font-family:var(--mono);font-size:12px;color:var(--accent2)}
 .feature-row .name{font-family:var(--display);font-weight:400;font-size:clamp(19px,2vw,25px);text-transform:uppercase;letter-spacing:.02em}
 .feature-row .go{
   width:38px;height:38px;border-radius:50%;
   display:grid;place-items:center;
   box-shadow:inset 0 0 0 2px var(--ink);
-  font-size:17px;transition:background .2s,color .2s;
+  font-family:var(--mono);font-size:18px;transition:background .2s,color .2s,transform .3s;
 }
 .feature-row:hover .go{background:var(--accent);color:#fff;box-shadow:inset 0 0 0 2px var(--accent)}
 .feature-row.active{background:#fff}
 .feature-row.active .name{color:var(--accent)}
+.feature-row.active .go{transform:rotate(45deg);background:var(--accent);color:#fff;box-shadow:inset 0 0 0 2px var(--accent)}
 
 /* ---------- MATERIALS ---------- */
-.band{background:var(--ink);color:var(--card-text);padding:100px 0}
+.band{background:var(--ink);color:var(--card-text);padding:100px 0;overflow:hidden}
 .band .inner{max-width:1280px;margin:0 auto;padding:0 clamp(18px,4vw,48px)}
 .band .section-head h2{color:#fff}
 .band .section-head p{color:#fff;opacity:.7}
-.mat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:44px}
+.mat-stage{position:relative;display:grid;place-items:center;margin:10px 0 50px}
+.mat-stage::before{
+  content:"";position:absolute;width:min(80vw,640px);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle, rgba(30,63,216,.45) 0%, rgba(30,63,216,0) 65%);
+}
+.mat-word{
+  position:absolute;left:50%;top:50%;
+  font-family:var(--display);font-size:clamp(90px,19vw,300px);line-height:1;
+  white-space:nowrap;text-transform:uppercase;letter-spacing:.01em;
+  color:transparent;-webkit-text-stroke:1.5px rgba(255,255,255,.16);
+  translate:-50% -50%;pointer-events:none;user-select:none;
+}
+.mat-slot{width:min(70vw,420px)}
+.mat-slot .mat-fallback{display:none}
+.mat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:10px}
 .mat-card{
   background:#1D2026;border-radius:var(--radius);padding:28px 26px 30px;
   border:1px solid rgba(255,255,255,.08);
@@ -245,11 +283,13 @@ button{font-family:inherit;cursor:pointer}
 /* ---------- COLORS ---------- */
 .colors{padding:110px 0}
 .colors .inner{max-width:1280px;margin:0 auto;padding:0 clamp(18px,4vw,48px);display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
+.color-slot{width:min(100%,400px);margin:0 auto}
 .color-glove{
-  width:min(100%,400px);margin:0 auto;display:block;
+  width:100%;height:100%;object-fit:contain;display:block;
   filter:drop-shadow(0 30px 44px rgba(16,18,22,.24));
   transition:opacity .3s;
 }
+body.travel .color-glove{visibility:hidden}
 .color-glove.fading{opacity:0}
 .swatches{display:flex;gap:14px;margin-top:26px;flex-wrap:wrap}
 .swatch-btn{
@@ -262,7 +302,7 @@ button{font-family:inherit;cursor:pointer}
   content:"";position:absolute;inset:-7px;border-radius:50%;
   border:2px solid var(--ink);
 }
-.color-name{font-family:var(--mono);font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-top:18px;opacity:.7}
+.section-head .color-name{font-family:var(--mono);font-size:14px;letter-spacing:.12em;text-transform:uppercase;margin-top:12px;opacity:.75}
 @media(max-width:860px){.colors .inner{grid-template-columns:1fr}}
 
 /* ---------- SPECS + BUY ---------- */
@@ -299,6 +339,12 @@ button{font-family:inherit;cursor:pointer}
 .buy-card .note{font-size:12.5px;opacity:.55;margin-top:14px;text-align:center}
 @media(max-width:900px){.buy .inner{grid-template-columns:1fr}}
 
+/* ---------- SCROLL REVEAL ---------- */
+.reveal{opacity:0;transform:translateY(36px);transition:opacity .8s cubic-bezier(.22,.9,.24,1), transform .8s cubic-bezier(.22,.9,.24,1)}
+.reveal.in{opacity:1;transform:none}
+.mat-grid .reveal:nth-child(2){transition-delay:.1s}
+.mat-grid .reveal:nth-child(3){transition-delay:.2s}
+
 /* toast */
 .toast{
   position:fixed;left:50%;bottom:28px;translate:-50% 80px;
@@ -313,23 +359,27 @@ button{font-family:inherit;cursor:pointer}
 footer{border-top:1px solid var(--line);padding:34px clamp(18px,4vw,48px);display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;font-size:13px;opacity:.65}
 footer .f-logo{font-family:var(--display);font-size:16px}
 
-/* ---------- MOBILE LAYOUT ---------- */
+/* ---------- MOBILE LAYOUT (glove stays in place, no travel) ---------- */
 @media(max-width:860px){
   .stage-wrap{grid-template-columns:1fr}
   .stage-col{grid-column:1;grid-row:auto;order:-1}
   .stage{position:relative;top:0;height:auto;min-height:0;padding-top:96px}
-  .stage-inner{width:min(88%,420px)}
+  .hero-slot{width:min(88%,420px)}
   .hero{min-height:0;padding-top:24px}
   .copy-col{grid-column:1}
 }
+body:not(.travel) .mat-slot .mat-fallback{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 30px 60px rgba(0,0,0,.5))}
 @media(prefers-reduced-motion:reduce){
   .stage-inner:not(.zoomed) .glove-motion{animation:none}
   html{scroll-behavior:auto}
-  *{transition-duration:.01ms !important}
+  *{transition-duration:.01ms !important;animation-duration:.01ms !important}
+  .reveal{opacity:1;transform:none}
 }
 </style>
 </head>
 <body>
+
+<div class="progress" id="progress"></div>
 
 <!-- ================= NAV ================= -->
 <header class="nav">
@@ -340,34 +390,39 @@ footer .f-logo{font-family:var(--display);font-size:16px}
     <li><a href="#colors">Colors</a></li>
     <li><a href="#buy">Specs</a></li>
   </ul>
-  <button class="buy-mini" onclick="document.getElementById('buy').scrollIntoView({behavior:'smooth'})">Buy — $199.95</button>
+  <button class="buy-mini" onclick="document.getElementById('buy').scrollIntoView({behavior:'smooth'})">Buy now</button>
 </header>
 
 <main id="top">
-<div class="stage-wrap">
+<div class="stage-wrap" id="stageWrap">
 
   <!-- ============ STICKY GLOVE STAGE ============ -->
   <div class="stage-col">
     <div class="stage">
-      <div class="stage-inner" id="stageInner">
-        <div class="glove-motion" id="gloveMotion">
-          <img class="glove-art" id="gloveArt" src="images/glove-blue.png" alt="RS11V Evolution sparring glove, front view">
+      <div class="slot hero-slot" id="slotHero">
+        <!-- the glove: on desktop it flies from slot to slot as you scroll -->
+        <div class="traveler" id="traveler">
+          <div class="stage-inner" id="stageInner">
+            <div class="glove-motion" id="gloveMotion">
+              <img class="glove-art" id="gloveArt" src="images/glove-blue.png" alt="RS11V Evolution sparring glove, front view">
+            </div>
+
+            <!-- hotspot pins (positioned for the front view) -->
+            <button class="pin" data-feature="padding"   style="left:48%;top:12%"><span class="tag">2" layered foam</span></button>
+            <button class="pin" data-feature="shell"     style="left:64%;top:36%"><span class="tag">Microfibre PU shell</span></button>
+            <button class="pin" data-feature="airflow"   style="left:31%;top:50%"><span class="tag">AirFlow mesh palm</span></button>
+            <button class="pin" data-feature="wristlock" style="left:53%;top:68%"><span class="tag">Wrist Lock 2 V-Strap</span></button>
+            <button class="pin" data-feature="cuff"      style="left:57%;top:87%"><span class="tag">15° angle cuff</span></button>
+
+            <!-- feature info card -->
+            <aside class="feature-card" id="featureCard" aria-live="polite">
+              <button class="close" id="cardClose" aria-label="Close feature detail">✕</button>
+              <div class="kicker" id="cardKicker"></div>
+              <h3 id="cardTitle"></h3>
+              <p id="cardBody"></p>
+            </aside>
+          </div>
         </div>
-
-        <!-- hotspot pins (positioned for the front view) -->
-        <button class="pin" data-feature="padding"   style="left:48%;top:12%"><span class="tag">2" layered foam</span></button>
-        <button class="pin" data-feature="shell"     style="left:64%;top:36%"><span class="tag">Microfibre PU shell</span></button>
-        <button class="pin" data-feature="airflow"   style="left:31%;top:50%"><span class="tag">AirFlow mesh palm</span></button>
-        <button class="pin" data-feature="wristlock" style="left:53%;top:68%"><span class="tag">Wrist Lock 2 V-Strap</span></button>
-        <button class="pin" data-feature="cuff"      style="left:57%;top:87%"><span class="tag">15° angle cuff</span></button>
-
-        <!-- feature info card -->
-        <aside class="feature-card" id="featureCard" aria-live="polite">
-          <button class="close" id="cardClose" aria-label="Close feature detail">✕</button>
-          <div class="kicker" id="cardKicker"></div>
-          <h3 id="cardTitle"></h3>
-          <p id="cardBody"></p>
-        </aside>
       </div>
 
       <!-- product gallery thumbnails -->
@@ -383,36 +438,29 @@ footer .f-logo{font-family:var(--display);font-size:16px}
   <div class="copy-col">
     <section class="hero">
       <span class="eyebrow">Sparring · Hook &amp; loop · 12–16 oz</span>
-      <h1>Built to<br><span class="outline">Outlast</span><br>Every Round</h1>
+      <h1><span class="ln"><span>Built to</span></span><span class="ln"><span class="outline">Outlast</span></span><span class="ln"><span>Every Round</span></span></h1>
       <p class="sub">The RS11V Evolution changed how sparring gloves are made near-indestructible microfibre PU, two full inches of layered foam, and a dual-angle V-Strap that locks in like a laced glove.</p>
       <div class="cta-row">
-        <button class="btn btn-orange" onclick="document.getElementById('buy').scrollIntoView({behavior:'smooth'})">Buy now — $199.95</button>
-        <button class="btn btn-ghost" onclick="document.getElementById('features').scrollIntoView({behavior:'smooth'})">Explore the glove</button>
+        <button class="btn btn-orange" onclick="document.getElementById('buy').scrollIntoView({behavior:'smooth'})">Buy now</button>
       </div>
-      <p class="hint">Tap the <b>+</b> markers on the glove, it zooms in and switches angle to show each feature.</p>
     </section>
 
     <!-- ============ FEATURE INDEX ============ -->
     <section class="features" id="features">
-      <div class="section-head">
+      <div class="section-head reveal">
         <h2>Anatomy of<br>the Evolution</h2>
-        <p>Five details that made this the best-selling sparring glove in Rival's history. Select one to zoom in.</p>
+        <p>Five details that made this the best-selling sparring glove in Rival's history.</p>
       </div>
       <div class="feature-list" id="featureList">
-        <button class="feature-row" data-feature="wristlock">
-          <span class="idx">F–01</span><span class="name">Wrist Lock 2 · V-Strap</span><span class="go">→</span>
+        <button class="feature-row" data-feature="wristlock"><span class="name">Wrist Lock 2 · V-Strap</span><span class="go">+</span>
         </button>
-        <button class="feature-row" data-feature="padding">
-          <span class="idx">F–02</span><span class="name">2" Layered Foam</span><span class="go">→</span>
+        <button class="feature-row" data-feature="padding"><span class="name">2" Layered Foam</span><span class="go">+</span>
         </button>
-        <button class="feature-row" data-feature="shell">
-          <span class="idx">F–03</span><span class="name">Microfibre PU Shell</span><span class="go">→</span>
+        <button class="feature-row" data-feature="shell"><span class="name">Microfibre PU Shell</span><span class="go">+</span>
         </button>
-        <button class="feature-row" data-feature="airflow">
-          <span class="idx">F–04</span><span class="name">AirFlow Mesh Palm</span><span class="go">→</span>
+        <button class="feature-row" data-feature="airflow"><span class="name">AirFlow Mesh Palm</span><span class="go">+</span>
         </button>
-        <button class="feature-row" data-feature="cuff">
-          <span class="idx">F–05</span><span class="name">15° Angle Cuff</span><span class="go">→</span>
+        <button class="feature-row" data-feature="cuff"><span class="name">15° Angle Cuff</span><span class="go">+</span>
         </button>
       </div>
     </section>
@@ -422,24 +470,30 @@ footer .f-logo{font-family:var(--display);font-size:16px}
 <!-- ================= MATERIALS ================= -->
 <section class="band" id="materials">
   <div class="inner">
-    <div class="section-head">
+    <div class="section-head reveal">
       <h2>Material Story</h2>
       <p>Every panel earns its place. Here's what your hands are wrapped in.</p>
     </div>
+    <div class="mat-stage">
+      <span class="mat-word" id="matWord" aria-hidden="true">Evolution</span>
+      <div class="slot mat-slot" id="slotMat">
+        <img class="mat-fallback" src="images/glove-blue.png" alt="">
+      </div>
+    </div>
     <div class="mat-grid">
-      <article class="mat-card">
+      <article class="mat-card reveal">
         <div class="swatch sw-micro"></div>
         <div class="m-k">Outer shell</div>
         <h3>Super-Rich Microfibre PU</h3>
         <p>A sleek microfibre outer with a reputation for being nearly indestructible — it shrugs off years of daily sparring without cracking or peeling.</p>
       </article>
-      <article class="mat-card">
+      <article class="mat-card reveal">
         <div class="swatch sw-foam"></div>
         <div class="m-k">Core</div>
         <h3>Layered Foam Stack</h3>
         <p>2 inches (50 mm) of layered, high-density foam over the striking surface — built to protect your partner and transmit power cleanly.</p>
       </article>
-      <article class="mat-card">
+      <article class="mat-card reveal">
         <div class="swatch sw-mesh"></div>
         <div class="m-k">Inside</div>
         <h3>3D Mesh + Cloth Lining</h3>
@@ -453,21 +507,22 @@ footer .f-logo{font-family:var(--display);font-size:16px}
 <section class="colors" id="colors">
   <div class="inner">
     <div>
-      <div class="section-head">
-        <h2>Pick Your Corner</h2>
-        <p>Six official colorways, same construction. The glove updates live — here and up top.</p>
+      <div class="section-head reveal">
+        <h2>Choose Your Color</h2>
+        <p class="color-name" id="colorName">Blue</p>
       </div>
       <div class="swatches" id="swatches">
         <button class="swatch-btn" style="background:#1B1D21" data-color="black"  data-name="Black"  aria-pressed="false" aria-label="Black"></button>
         <button class="swatch-btn" style="background:#1E3FD8" data-color="blue"   data-name="Blue"   aria-pressed="true"  aria-label="Blue"></button>
         <button class="swatch-btn" style="background:linear-gradient(135deg,#E3C25E,#A87E22)" data-color="gold" data-name="Gold" aria-pressed="false" aria-label="Gold"></button>
-        <button class="swatch-btn" style="background:#E01A22" data-color="red"    data-name="Red"    aria-pressed="false" aria-label="Red"></button>
+        <button class="swatch-btn" style="background:#E01A22"  data-color="red"    data-name="Red"    aria-pressed="false" aria-label="Red"></button>
         <button class="swatch-btn" style="background:linear-gradient(135deg,#D9DBDE,#9EA1A6)" data-color="silver" data-name="Silver" aria-pressed="false" aria-label="Silver"></button>
         <button class="swatch-btn" style="background:#FFFFFF;box-shadow:inset 0 0 0 2px #C9CBC6" data-color="white" data-name="White" aria-pressed="false" aria-label="White"></button>
       </div>
-      <p class="color-name">Color — <span id="colorName">Blue</span></p>
     </div>
-    <img class="color-glove" id="colorGlove" src="images/glove-blue.png" alt="RS11V Evolution glove colorway preview">
+    <div class="slot color-slot" id="slotColor">
+      <img class="color-glove" id="colorGlove" src="images/glove-blue.png" alt="RS11V Evolution glove colorway preview">
+    </div>
   </div>
 </section>
 
@@ -475,21 +530,21 @@ footer .f-logo{font-family:var(--display);font-size:16px}
 <section class="buy" id="buy">
   <div class="inner">
     <div>
-      <div class="section-head">
+      <div class="section-head reveal">
         <h2>Specs</h2>
       </div>
       <dl class="spec-table">
-        <div class="row"><dt>Use</dt><dd>Intense sparring, partner drills, technical rounds</dd></div>
+        <div class="row"><dt>Use</dt><dd>Intense sparring, partner drills, technical rounds, bag work, pads</dd></div>
         <div class="row"><dt>Padding</dt><dd>2" (50 mm) layered high-density foam</dd></div>
         <div class="row"><dt>Closure</dt><dd>Hook &amp; loop with dual-angle Wrist Lock 2 V-Strap</dd></div>
         <div class="row"><dt>Cuff</dt><dd>Trademark 15° angle cuff for natural wrist alignment</dd></div>
         <div class="row"><dt>Outer</dt><dd>Super-rich microfibre PU</dd></div>
         <div class="row"><dt>Interior</dt><dd>Large hand compartment, foamy cloth lining, 3D mesh palm</dd></div>
-        <div class="row"><dt>Weights</dt><dd>12 oz · 14 oz · 16 oz · 18 oz (runs compact — many size up)</dd></div>
+        <div class="row"><dt>Weights</dt><dd>12 oz · 14 oz · 16 oz · 18 oz (runs compact, so many size up)</dd></div>
         <div class="row"><dt>Care</dt><dd>Air dry away from sunlight; use glove dogs between sessions</dd></div>
       </dl>
     </div>
-    <aside class="buy-card">
+    <aside class="buy-card reveal">
       <div class="p-name">RS11V Evolution<br>Sparring Gloves</div>
       <div class="price">$199.95 <s>$219.95</s></div>
       <div class="opt-label">Weight</div>
@@ -500,11 +555,11 @@ footer .f-logo{font-family:var(--display);font-size:16px}
         <button class="size-btn" aria-pressed="false">18 oz</button>
       </div>
       <p class="size-note" id="sizeNote"></p>
-      <p class="hand-note"><b>Hand size comes first.</b> These weight ranges are only a starting point — if the hand compartment feels tight or your knuckles sit past the padding, size up regardless of your body weight.</p>
-      <div class="opt-label">Color — <span id="buyColor">Blue</span></div>
+      <p class="hand-note"><b>Hand size comes first.</b> These weight ranges are only a starting point. If the hand compartment feels tight or your knuckles sit past the padding, size up regardless of your body weight.</p>
+      <div class="opt-label">Color: <span id="buyColor">Blue</span></div>
       <br>
       <button class="btn btn-primary" id="addCart">Add to cart</button>
-      <p class="note">Free shipping over $99 · 30-day returns</p>
+      <p class="note">Free shipping · 30-day returns</p>
     </aside>
   </div>
 </section>
@@ -513,7 +568,7 @@ footer .f-logo{font-family:var(--display);font-size:16px}
 
 <footer>
   <span class="f-logo">RS11V / EVOLUTION</span>
-  <span>Concept product page — built for portfolio demonstration. Photos by me.</span>
+  <span>Concept product page, built for portfolio demonstration. Photos by me and the official Rival website.</span>
 </footer>
 
 <script>
@@ -527,53 +582,60 @@ const COLORS = {
   white:'images/glove-white.png'
 };
 const PALM = 'images/glove-palm.png';
-const DETAIL = 'images/glove-detail.png';   /* <- replace this file with your own close-up shot */
+const DETAIL = 'images/glove-detail.png';
 let currentColor = 'blue';
 let currentView  = 'front';                 /* front | palm | detail */
 
 /* ============ FEATURE DATA ============ */
-/* view:'front' zooms the current colorway photo; view:'palm' swaps to the palm shot. */
 const FEATURES = {
   wristlock:{
-    kicker:"F–01 · Closure system",
+    kicker:"Closure system",
     title:"Wrist Lock 2 · V-Strap",
     body:"A dual-angle V-Strap pulls the cuff from two directions at once, cinching around the wrist joint. It's the closest a hook-and-loop glove gets to the locked-in stability of a fully laced glove — on and off in seconds.",
     view:'palm', origin:"48% 60%", scale:1.9
   },
   padding:{
-    kicker:"F–02 · Protection",
+    kicker:"Protection",
     title:'2" Layered Foam',
     body:"A full 2 inches (50 mm) of layered, high-density foam over the knuckles. Designed specifically for hard sparring: it absorbs impact for your partner while transmitting feedback cleanly to you.",
     view:'front', origin:"48% 14%", scale:1.9
   },
   shell:{
-    kicker:"F–03 · Outer shell",
+    kicker:"Outer shell",
     title:"Super-Rich Microfibre PU",
     body:"Rival's signature microfibre PU — sleek to the touch and famously hard to kill. It resists cracking, peeling, and abrasion through years of daily rounds, and wipes clean after every session.",
     view:'front', origin:"60% 36%", scale:1.9
   },
   airflow:{
-    kicker:"F–04 · Ventilation",
+    kicker:"Ventilation",
     title:"AirFlow Mesh Palm",
     body:"A 3D breathable mesh panel across the palm works with the AirFlow Control System to pull heat and moisture out of the glove, keeping hands cooler and drier deep into a session.",
     view:'palm', origin:"52% 26%", scale:1.9
   },
   cuff:{
-    kicker:"F–05 · Fit",
+    kicker:"Fit",
     title:"15° Angle Cuff",
     body:"Rival's trademark cuff sits at a 15-degree angle, following the natural line of your wrist when your hand is in a fist. The result: better alignment on impact and less strain round after round.",
     view:'front', origin:"56% 86%", scale:1.9
   }
 };
 
+const traveler    = document.getElementById('traveler');
 const stageInner  = document.getElementById('stageInner');
-const gloveMotion = document.getElementById('gloveMotion');
 const gloveArt    = document.getElementById('gloveArt');
 const card        = document.getElementById('featureCard');
 const cardKicker  = document.getElementById('cardKicker');
 const cardTitle   = document.getElementById('cardTitle');
 const cardBody    = document.getElementById('cardBody');
+const slotHero    = document.getElementById('slotHero');
+const slotMat     = document.getElementById('slotMat');
+const slotColor   = document.getElementById('slotColor');
+const stageWrap   = document.getElementById('stageWrap');
+const thumbsEl    = document.getElementById('thumbs');
+const matWord     = document.getElementById('matWord');
+const progressEl  = document.getElementById('progress');
 let activeFeature = null;
+let zone = 'hero';                           /* which slot the glove is in: hero | mat | color */
 
 // preload all colorways + views so swaps are instant
 [...Object.values(COLORS), PALM, DETAIL].forEach(src=>{ const i=new Image(); i.src=src; });
@@ -581,13 +643,23 @@ let activeFeature = null;
 const MODEL = COLORS.blue;   /* the hero glove always shows the blue model */
 const featureSrc = f => f.view === 'palm' ? PALM : MODEL;
 const viewSrc = () => currentView === 'palm' ? PALM : currentView === 'detail' ? DETAIL : MODEL;
+/* what the glove should show right now */
+const desiredSrc = () => zone === 'color' ? COLORS[currentColor]
+                       : zone === 'mat'   ? MODEL
+                       : activeFeature    ? featureSrc(FEATURES[activeFeature])
+                       : viewSrc();
 
-function setImage(src, then){
-  if(gloveArt.getAttribute('src') === src){ then(); return; }
+let imgToken = 0;
+function setImage(src, then = ()=>{}){
+  const tok = ++imgToken;
+  if(gloveArt.getAttribute('src') === src && !gloveArt.classList.contains('fading')){ then(); return; }
   gloveArt.classList.add('fading');
   setTimeout(()=>{
+    if(tok !== imgToken) return;
+    const done = ()=>{ if(tok !== imgToken) return; gloveArt.classList.remove('fading'); then(); };
+    if(gloveArt.getAttribute('src') === src){ done(); return; }
+    gloveArt.onload = done;
     gloveArt.src = src;
-    gloveArt.onload = ()=>{ gloveArt.classList.remove('fading'); then(); };
   }, 220);
 }
 
@@ -609,16 +681,19 @@ function openFeature(key){
   document.querySelectorAll('.feature-row').forEach(r=>{
     r.classList.toggle('active', r.dataset.feature === key);
   });
-  stageInner.scrollIntoView({behavior:'smooth', block:'center'});
+  /* on mobile the glove sits above the text, so bring it into view */
+  if(!travelOn) stageInner.scrollIntoView({behavior:'smooth', block:'center'});
+  requestFrame();
 }
 
 function closeFeature(){
   activeFeature = null;
   stageInner.classList.remove('zoomed');
   gloveArt.style.transform = '';
-  setImage(viewSrc(), ()=>{});
+  setImage(desiredSrc());
   card.classList.remove('show');
   document.querySelectorAll('.feature-row.active').forEach(r=>r.classList.remove('active'));
+  requestFrame();
 }
 
 document.querySelectorAll('.pin').forEach(p=>{
@@ -631,11 +706,7 @@ document.querySelectorAll('.feature-row').forEach(r=>{
 });
 document.getElementById('cardClose').addEventListener('click', closeFeature);
 document.addEventListener('keydown', e=>{ if(e.key === 'Escape') closeFeature(); });
-
-/* clicking the glove: only closes an open zoom — views change via the thumbnails */
-gloveArt.addEventListener('click', ()=>{
-  if(activeFeature) closeFeature();
-});
+gloveArt.addEventListener('click', ()=>{ if(activeFeature) closeFeature(); });
 
 /* ============ GALLERY THUMBNAILS ============ */
 const thumbs = document.querySelectorAll('.thumb');
@@ -648,39 +719,120 @@ thumbs.forEach(t=>{
       document.querySelectorAll('.feature-row.active').forEach(r=>r.classList.remove('active')); }
     currentView = t.dataset.view;
     syncThumbs();
-    setImage(viewSrc(), ()=>{});
+    setImage(viewSrc());
   });
 });
 
-/* ============ SCROLL MOTION ============ */
-let scrollRot = -5, scrollDrift = 0;
+/* =====================================================================
+   SCROLL-DRIVEN PRODUCT TRAVEL
+   One glove is fixed to the screen. Each frame we measure the empty
+   "slots" in the page (hero, materials, colors) and move/scale/rotate
+   the glove between them based on scroll position. Same idea as GSAP
+   ScrollTrigger "flip" product animations, done in plain JS.
+   ===================================================================== */
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const desktop      = matchMedia('(min-width: 861px)');
+let travelOn = false;
+let baseW = 0, baseH = 0;
 
-function render(){
-  if(activeFeature){ gloveMotion.style.transform = ''; return; }
-  gloveMotion.style.transform = `rotate(${scrollRot}deg) translateX(${scrollDrift}px)`;
+const clamp = (v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const lerp  = (a,b,t)=>a+(b-a)*t;
+const ease  = t=>t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;   // easeInOutCubic
+
+function center(el){
+  const r = el.getBoundingClientRect();
+  return {x:r.left + r.width/2, y:r.top + r.height/2, w:r.width};
+}
+/* 0 when a slot is ~1 screen below centre, 1 when it reaches the centre */
+function arrival(el){
+  const c = center(el).y, vh = innerHeight;
+  return clamp((vh*1.15 - c) / (vh*0.65));
 }
 
-/* ============ SCROLL MOTION (on the wrapper, so it never fights the zoom) ============ */
-const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-let ticking = false;
+function setupTravel(){
+  travelOn = desktop.matches && !reduceMotion.matches;
+  document.body.classList.toggle('travel', travelOn);
+  if(travelOn){
+    baseW = slotHero.offsetWidth;
+    baseH = slotHero.offsetHeight;
+    traveler.style.width  = baseW + 'px';
+    traveler.style.height = baseH + 'px';
+  }else{
+    traveler.style.cssText = '';
+    traveler.classList.remove('away','on-dark');
+    if(zone !== 'hero'){ zone = 'hero'; setImage(desiredSrc()); }
+  }
+  requestFrame();
+}
 
-function onScroll(){
-  if(reduceMotion) return;
-  if(!ticking){
-    requestAnimationFrame(()=>{
-      if(activeFeature){ ticking = false; return; }
-      const max = document.documentElement.scrollHeight - innerHeight;
-      const p = max > 0 ? (scrollY / max) : 0;
-      scrollRot   = -5 + p * 22;                  // -5° → 17°
-      scrollDrift = Math.sin(p * Math.PI) * 20;   // gentle arc
-      render();
-      ticking = false;
-    });
-    ticking = true;
+function frame(){
+  ticking = false;
+  const vh = innerHeight;
+  const max = document.documentElement.scrollHeight - vh;
+  progressEl.style.transform = `scaleX(${max > 0 ? scrollY/max : 0})`;
+
+  /* big "EVOLUTION" word drifts sideways while the band is on screen */
+  const band = matWord.parentElement.getBoundingClientRect();
+  const bp = clamp((vh - band.top) / (vh + band.height));
+  matWord.style.transform = `translateX(${(0.5 - bp) * 260}px)`;
+
+  if(!travelOn) return;
+
+  const H = center(slotHero), M = center(slotMat), C = center(slotColor);
+  const tM = ease(arrival(slotMat));
+  const tC = ease(arrival(slotColor));
+
+  /* resting rotation for each slot */
+  const heroP  = clamp(scrollY / Math.max(1, stageWrap.offsetHeight - vh));
+  const rHero  = activeFeature ? 0 : -6 + heroP * 12;
+  const rMat   = -14;
+  const rColor = 8;
+
+  let x, y, w, rot, from, to, t;
+  if(tC > 0){        from = [M, rMat];  to = [C, rColor]; t = tC; }
+  else if(tM > 0){   from = [H, rHero]; to = [M, rMat];   t = tM; }
+  else {             from = [H, rHero]; to = [H, rHero];  t = 0;  }
+
+  x   = lerp(from[0].x, to[0].x, t);
+  y   = lerp(from[0].y, to[0].y, t);
+  w   = lerp(from[0].w, to[0].w, t);
+  /* extra spin + lift while in flight, zero at both ends */
+  const flight = Math.sin(t * Math.PI);
+  rot = lerp(from[1], to[1], t) + flight * 28;
+  y  -= flight * 40;
+
+  const s = w / baseW;
+  traveler.style.transform =
+    `translate(${x - baseW/2}px, ${y - baseH/2}px) scale(${s}) rotate(${rot}deg)`;
+
+  /* zone = where the glove mostly is */
+  const newZone = tC > .5 ? 'color' : tM > .5 ? 'mat' : 'hero';
+  traveler.classList.toggle('away', tM > .05);
+  traveler.classList.toggle('on-dark', newZone === 'mat');
+  thumbsEl.style.opacity = 1 - clamp(tM * 3);
+  thumbsEl.style.pointerEvents = tM > .1 ? 'none' : '';
+  if(newZone !== zone){
+    zone = newZone;
+    if(zone !== 'hero' && activeFeature) closeFeature();
+    else setImage(desiredSrc());
   }
 }
-addEventListener('scroll', onScroll, {passive:true});
-onScroll();
+
+let ticking = false;
+function requestFrame(){
+  if(!ticking){ ticking = true; requestAnimationFrame(frame); }
+}
+addEventListener('scroll', requestFrame, {passive:true});
+addEventListener('resize', setupTravel);
+desktop.addEventListener('change', setupTravel);
+reduceMotion.addEventListener('change', setupTravel);
+setupTravel();
+
+/* ============ SCROLL REVEAL ============ */
+const io = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+}, {threshold:.15});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
 
 /* ============ COLOR SWATCHES (swap real product photos) ============ */
 const swatches   = document.querySelectorAll('.swatch-btn');
@@ -696,7 +848,10 @@ swatches.forEach(s=>{
     colorName.textContent = s.dataset.name;
     buyColor.textContent  = s.dataset.name;
 
-    // crossfade the colors-section preview (hero model stays blue)
+    // the flying glove changes color while it sits in the colors section
+    if(travelOn && zone === 'color') setImage(COLORS[currentColor]);
+
+    // the static preview (used on mobile) crossfades too
     colorGlove.classList.add('fading');
     setTimeout(()=>{
       colorGlove.src = COLORS[currentColor];
