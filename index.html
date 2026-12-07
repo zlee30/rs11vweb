@@ -45,8 +45,7 @@ button{font-family:inherit;cursor:pointer}
   position:fixed;inset:0 0 auto 0;z-index:50;
   display:flex;align-items:center;justify-content:space-between;
   padding:14px clamp(18px,4vw,48px);
-  background:color-mix(in srgb, var(--paper) 82%, transparent);
-  backdrop-filter:blur(12px);
+  background:color-mix(in srgb, var(--paper) 94%, transparent);
   border-bottom:1px solid var(--line);
 }
 .nav .logo{font-family:var(--display);font-size:20px;letter-spacing:.04em;text-decoration:none;color:var(--ink)}
@@ -114,9 +113,16 @@ body.travel .traveler.away .pin{opacity:0;pointer-events:none}
   width:100%;height:100%;object-fit:contain;display:block;
   transition:transform .7s cubic-bezier(.22,.9,.24,1), opacity .25s, filter .4s;
   will-change:transform;
-  filter:drop-shadow(0 40px 60px rgba(16,18,22,.28));
+  position:relative;z-index:1;
 }
-.traveler.on-dark .glove-art{filter:drop-shadow(0 40px 70px rgba(0,0,0,.55)) drop-shadow(0 0 60px rgba(30,63,216,.35))}
+/* soft floor shadow: a gradient, not a filter, so it costs nothing to animate */
+.glove-shadow{
+  position:absolute;left:18%;right:18%;bottom:-2%;height:9%;border-radius:50%;
+  background:radial-gradient(closest-side, rgba(16,18,22,.32), rgba(16,18,22,0));
+  pointer-events:none;transition:opacity .3s;
+}
+.traveler.on-dark .glove-shadow{background:radial-gradient(closest-side, rgba(0,0,0,.6), rgba(0,0,0,0))}
+.stage-inner.zoomed .glove-shadow{opacity:0}
 .glove-art.fading{opacity:0}
 
 /* hotspot pins */
@@ -246,6 +252,7 @@ body.travel .traveler.away .pin{opacity:0;pointer-events:none}
   background:radial-gradient(circle, rgba(30,63,216,.45) 0%, rgba(30,63,216,0) 65%);
 }
 .mat-word{
+  will-change:transform;
   position:absolute;left:50%;top:50%;
   font-family:var(--display);font-size:clamp(90px,19vw,300px);line-height:1;
   white-space:nowrap;text-transform:uppercase;letter-spacing:.01em;
@@ -367,6 +374,7 @@ footer .f-logo{font-family:var(--display);font-size:16px}
   .hero-slot{width:min(88%,420px)}
   .hero{min-height:0;padding-top:24px}
   .copy-col{grid-column:1}
+  .mat-stage::before{width:90vw}
 }
 body:not(.travel) .mat-slot .mat-fallback{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 30px 60px rgba(0,0,0,.5))}
 @media(prefers-reduced-motion:reduce){
@@ -403,6 +411,7 @@ body:not(.travel) .mat-slot .mat-fallback{display:block;width:100%;height:100%;o
         <!-- the glove: on desktop it flies from slot to slot as you scroll -->
         <div class="traveler" id="traveler">
           <div class="stage-inner" id="stageInner">
+            <div class="glove-shadow" aria-hidden="true"></div>
             <div class="glove-motion" id="gloveMotion">
               <img class="glove-art" id="gloveArt" src="images/glove-blue.png" alt="RS11V Evolution sparring glove, front view">
             </div>
@@ -477,7 +486,7 @@ body:not(.travel) .mat-slot .mat-fallback{display:block;width:100%;height:100%;o
     <div class="mat-stage">
       <span class="mat-word" id="matWord" aria-hidden="true">Evolution</span>
       <div class="slot mat-slot" id="slotMat">
-        <img class="mat-fallback" src="images/glove-blue.png" alt="">
+        <img class="mat-fallback" src="images/glove-blue.png" alt="" loading="lazy">
       </div>
     </div>
     <div class="mat-grid">
@@ -521,7 +530,7 @@ body:not(.travel) .mat-slot .mat-fallback{display:block;width:100%;height:100%;o
       </div>
     </div>
     <div class="slot color-slot" id="slotColor">
-      <img class="color-glove" id="colorGlove" src="images/glove-blue.png" alt="RS11V Evolution glove colorway preview">
+      <img class="color-glove" id="colorGlove" loading="lazy" decoding="async" src="images/glove-blue.png" alt="RS11V Evolution glove colorway preview">
     </div>
   </div>
 </section>
@@ -637,8 +646,12 @@ const progressEl  = document.getElementById('progress');
 let activeFeature = null;
 let zone = 'hero';                           /* which slot the glove is in: hero | mat | color */
 
-// preload all colorways + views so swaps are instant
-[...Object.values(COLORS), PALM, DETAIL].forEach(src=>{ const i=new Image(); i.src=src; });
+// preload lazily: the hero views first, the other colorways once the page is idle
+const preload = src => { const i = new Image(); i.decoding = 'async'; i.src = src; };
+addEventListener('load', ()=>{
+  [PALM, DETAIL].forEach(preload);
+  (window.requestIdleCallback || (f=>setTimeout(f,1500)))(()=> Object.values(COLORS).forEach(preload));
+});
 
 const MODEL = COLORS.blue;   /* the hero glove always shows the blue model */
 const featureSrc = f => f.view === 'palm' ? PALM : MODEL;
@@ -757,6 +770,7 @@ function setupTravel(){
     baseH = slotHero.offsetHeight;
     traveler.style.width  = baseW + 'px';
     traveler.style.height = baseH + 'px';
+    cur = null;
   }else{
     traveler.style.cssText = '';
     traveler.classList.remove('away','on-dark');
@@ -774,7 +788,7 @@ function frame(){
   /* big "EVOLUTION" word drifts sideways while the band is on screen */
   const band = matWord.parentElement.getBoundingClientRect();
   const bp = clamp((vh - band.top) / (vh + band.height));
-  matWord.style.transform = `translateX(${(0.5 - bp) * 260}px)`;
+  if(band.bottom > 0 && band.top < vh) matWord.style.transform = `translate3d(${(0.5 - bp) * 260}px,0,0)`;
 
   if(!travelOn) return;
 
@@ -801,16 +815,16 @@ function frame(){
   rot = lerp(from[1], to[1], t) + flight * 28;
   y  -= flight * 40;
 
-  const s = w / baseW;
-  traveler.style.transform =
-    `translate(${x - baseW/2}px, ${y - baseH/2}px) scale(${s}) rotate(${rot}deg)`;
+  target = {x, y, s: w / baseW, rot};
+  if(!cur) cur = {...target};
+  glide();
 
   /* zone = where the glove mostly is */
   const newZone = tC > .5 ? 'color' : tM > .5 ? 'mat' : 'hero';
   traveler.classList.toggle('away', tM > .05);
   traveler.classList.toggle('on-dark', newZone === 'mat');
-  thumbsEl.style.opacity = 1 - clamp(tM * 3);
-  thumbsEl.style.pointerEvents = tM > .1 ? 'none' : '';
+  const tOp = 1 - clamp(tM * 3);
+  if(tOp !== lastThumbOp){ thumbsEl.style.opacity = tOp; thumbsEl.style.pointerEvents = tM > .1 ? 'none' : ''; lastThumbOp = tOp; }
   if(newZone !== zone){
     zone = newZone;
     if(zone !== 'hero' && activeFeature) closeFeature();
@@ -818,12 +832,34 @@ function frame(){
   }
 }
 
+/* the glove eases toward its target each frame instead of snapping,
+   which hides the small stutters phones have while scrolling */
+let target = null, cur = null, gliding = false, lastThumbOp = -1;
+const SMOOTH = matchMedia('(pointer: coarse)').matches ? 0.32 : 0.14;
+function glide(){
+  if(gliding) return;
+  gliding = true;
+  requestAnimationFrame(function step(){
+    let moving = false;
+    for(const k of ['x','y','s','rot']){
+      const d = target[k] - cur[k];
+      if(Math.abs(d) > (k === 's' ? 0.0005 : 0.15)){ cur[k] += d * SMOOTH; moving = true; }
+      else cur[k] = target[k];
+    }
+    traveler.style.transform =
+      `translate3d(${cur.x - baseW/2}px, ${cur.y - baseH/2}px, 0) scale(${cur.s}) rotate(${cur.rot}deg)`;
+    if(moving) requestAnimationFrame(step); else gliding = false;
+  });
+}
+
 let ticking = false;
 function requestFrame(){
   if(!ticking){ ticking = true; requestAnimationFrame(frame); }
 }
 addEventListener('scroll', requestFrame, {passive:true});
-addEventListener('resize', setupTravel);
+/* phones fire resize when the address bar hides/shows; wait until it settles */
+let resizeTimer;
+addEventListener('resize', ()=>{ clearTimeout(resizeTimer); resizeTimer = setTimeout(setupTravel, 150); });
 reduceMotion.addEventListener('change', setupTravel);
 setupTravel();
 
