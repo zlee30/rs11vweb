@@ -92,6 +92,8 @@ body.travel .traveler{
 }
 body.travel.on-page .traveler{position:absolute}
 body.travel .traveler.away .pin{opacity:0;pointer-events:none}
+body.travel .traveler.docked{pointer-events:none}
+.traveler.docked .glove-shadow{opacity:0}
 .stage-inner{position:relative;width:100%;height:100%;animation:intro 1.1s cubic-bezier(.22,.9,.24,1) both}
 @keyframes intro{from{opacity:0;scale:.82;translate:0 40px}to{opacity:1;scale:1;translate:0 0}}
 
@@ -761,7 +763,7 @@ function center(el){
 /* 0 when a slot is ~1 screen below centre, 1 when it reaches the centre */
 function arrival(el){
   const c = center(el).y, vh = innerHeight;
-  return clamp((vh*1.15 - c) / (vh*0.65));
+  return clamp((vh*1.3 - c) / (vh*0.85));
 }
 
 /* Desktop: glove is pinned to the screen (fixed) because the hero column is sticky.
@@ -816,17 +818,37 @@ function frame(){
   const rMat   = -14;
   const rColor = 8;
 
-  let x, y, w, rot, from, to, t;
-  if(tC > 0){        from = [M, rMat];  to = [C, rColor]; t = tC; }
-  else if(tM > 0){   from = [H, rHero]; to = [M, rMat];   t = tM; }
-  else {             from = [H, rHero]; to = [H, rHero];  t = 0;  }
+  /* Phones: when the slot the glove is leaving scrolls up past the top,
+     the glove shrinks into a small "dock" in the bottom-right corner,
+     so it stays on screen between sections. */
+  const dock = {x: innerWidth - 44, y: vh - 72, w: baseW * 0.24};
+  const DOCK_ROT = 14;
+  function leave(P, r){
+    if(!onPage) return {p:P, r, g:0};
+    const g = ease(clamp((vh*0.22 - P.y) / (vh*0.45)));
+    return {p:{x:lerp(P.x,dock.x,g), y:lerp(P.y,dock.y,g), w:lerp(P.w,dock.w,g)}, r:lerp(r,DOCK_ROT,g), g};
+  }
 
-  x   = lerp(from[0].x, to[0].x, t);
-  y   = lerp(from[0].y, to[0].y, t);
-  w   = lerp(from[0].w, to[0].w, t);
+  let x, y, w, rot, from, to, t;
+  if(tC > 0){        from = leave(M, rMat);  to = {p:C, r:rColor}; t = tC; }
+  else if(tM >= 1){  from = leave(M, rMat);  to = from;            t = 0;  }
+  else if(tM > 0){   from = leave(H, rHero); to = {p:M, r:rMat};   t = tM; }
+  else {             from = leave(H, rHero); to = from;            t = 0;  }
+  docked = from.g > .5 && t < .5;
+
+  /* desktop: if the slot it's leaving has scrolled off the top, start the
+     flight from just inside the top of the screen so it never vanishes */
+  let fromY = from.p.y;
+  if(!onPage && t > 0){
+    const pull = ease(clamp(t * 3));
+    fromY = lerp(fromY, Math.max(fromY, vh * 0.22), pull);
+  }
+  x   = lerp(from.p.x, to.p.x, t);
+  y   = lerp(fromY, to.p.y, t);
+  w   = lerp(from.p.w, to.p.w, t);
   /* extra spin + lift while in flight, zero at both ends */
   const flight = Math.sin(t * Math.PI);
-  rot = lerp(from[1], to[1], t) + flight * 28;
+  rot = lerp(from.r, to.r, t) + flight * 28;
   y  -= flight * 40;
 
   if(onPage){ x += scrollX; y += scrollY; }   // page coordinates on phones
@@ -836,7 +858,8 @@ function frame(){
 
   /* zone = where the glove mostly is */
   const newZone = tC > .5 ? 'color' : tM > .5 ? 'mat' : 'hero';
-  traveler.classList.toggle('away', tM > .05);
+  traveler.classList.toggle('away', tM > .05 || docked);
+  traveler.classList.toggle('docked', docked);
   traveler.classList.toggle('on-dark', newZone === 'mat');
   const tOp = 1 - clamp(tM * 3);
   if(tOp !== lastThumbOp){ thumbsEl.style.opacity = tOp; thumbsEl.style.pointerEvents = tM > .1 ? 'none' : ''; lastThumbOp = tOp; }
@@ -849,8 +872,8 @@ function frame(){
 
 /* the glove eases toward its target each frame instead of snapping,
    which hides the small stutters phones have while scrolling */
-let target = null, cur = null, gliding = false, lastThumbOp = -1;
-const SMOOTH = matchMedia('(pointer: coarse)').matches ? 0.32 : 0.14;
+let target = null, cur = null, gliding = false, lastThumbOp = -1, docked = false;
+const SMOOTH = matchMedia('(pointer: coarse)').matches ? 0.18 : 0.12;
 function glide(){
   if(gliding) return;
   gliding = true;
